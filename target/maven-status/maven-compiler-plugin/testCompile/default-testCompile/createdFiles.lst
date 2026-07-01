@@ -1,0 +1,5 @@
+com\example\fshgen\controller\ConversionControllerTest.class
+com\example\fshgen\service\FshConversionServiceTest.class
+com\example\fshgen\service\FshProfileGeneratorTest.class
+com\example\fshgen\TestResources.class
+com\example\fshgen\service\StructureDefinitionParserTest.class

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<StructureDefinition xmlns="http://hl7.org/fhir">
+  <id value="UKCore-Condition" />
+  <url value="https://fhir.hl7.org.uk/StructureDefinition/UKCore-Condition" />
+  <version value="2.5.0" />
+  <name value="UKCoreCondition" />
+  <title value="UK Core Condition" />
+  <status value="active" />
+  <date value="2024-07-11" />
+  <publisher value="HL7 UK" />
+  <description value="This profile defines the UK constraints and extensions on the International FHIR resource Condition." />
+  <fhirVersion value="4.0.1" />
+  <kind value="resource" />
+  <abstract value="false" />
+  <type value="Condition" />
+  <baseDefinition value="http://hl7.org/fhir/StructureDefinition/Condition" />
+  <derivation value="constraint" />
+  <differential>
+    <element id="Condition.extension:conditionEpisode">
+      <path value="Condition.extension" />
+      <sliceName value="conditionEpisode" />
+      <short value="Indicates if the condition is a first or review episode." />
+      <type>
+        <code value="Extension" />
+        <profile value="https://fhir.hl7.org.uk/StructureDefinition/Extension-UKCore-ConditionEpisode" />
+      </type>
+    </element>
+    <element id="Condition.identifier">
+      <path value="Condition.identifier" />
+      <short value="Allows the condition to be referenced by other resources." />
+      <slicing>
+        <discriminator>
+          <type value="value" />
+          <path value="system" />
+        </discriminator>
+        <rules value="open" />
+      </slicing>
+      <mustSupport value="true" />
+    </element>
+    <element id="Condition.identifier.system">
+      <path value="Condition.identifier.system" />
+      <min value="1" />
+    </element>
+    <element id="Condition.identifier.value">
+      <path value="Condition.identifier.value" />
+      <min value="1" />
+    </element>
+    <element id="Condition.clinicalStatus">
+      <path value="Condition.clinicalStatus" />
+      <min value="1" />
+      <mustSupport value="true" />
+      <binding>
+        <strength value="required" />
+        <valueSet value="http://hl7.org/fhir/ValueSet/condition-clinical" />
+      </binding>
+      <constraint>
+        <key value="con-3" />
+        <severity value="warning" />
+        <human value="Condition.clinicalStatus SHOULD be present if verificationStatus is not entered-in-error." />
+        <expression value="clinicalStatus.exists() or verificationStatus='entered-in-error'" />
+      </constraint>
+    </element>
+    <element id="Condition.category">
+      <path value="Condition.category" />
+      <short value="A category assigned to the condition." />
+      <mustSupport value="true" />
+      <binding>
+        <strength value="extensible" />
+        <valueSet value="https://fhir.hl7.org.uk/ValueSet/UKCore-ConditionCategory" />
+      </binding>
+    </element>
+    <element id="Condition.code">
+      <path value="Condition.code" />
+      <short value="Identification of the condition, problem or diagnosis." />
+      <min value="1" />
+      <mustSupport value="true" />
+      <binding>
+        <strength value="preferred" />
+        <valueSet value="https://fhir.hl7.org.uk/ValueSet/UKCore-ConditionCode" />
+      </binding>
+    </element>
+    <element id="Condition.subject">
+      <path value="Condition.subject" />
+      <short value="Who has the condition." />
+      <min value="1" />
+      <mustSupport value="true" />
+      <type>
+        <code value="Reference" />
+        <targetProfile value="https://fhir.hl7.org.uk/StructureDefinition/UKCore-Patient" />
+      </type>
+    </element>
+    <element id="Condition.identifier.use">
+      <path value="Condition.identifier.use" />
+      <fixedCode value="official" />
+    </element>
+  </differential>
+</StructureDefinition>
