@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>FSH List | CareForge</title>
+    <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<nav class="ig-nav">
+    <div class="ig-nav-inner">
+        <div class="nav-brand" aria-label="CareForge brand">
+            <img src="logo.svg" alt=""/>
+            <div class="nav-brand-copy">
+                <strong>CareForge</strong>
+                <span>Platform</span>
+            </div>
+        </div>
+        <ul>
+            <li><a href="index.html">Workspace</a></li>
+            <li><a class="active" href="fsh-list.html">FSH_List</a></li>
+            <li><a href="index.html#resultPanel">Project Files</a></li>
+        </ul>
+    </div>
+</nav>
+
+<main class="ig-main">
+    <section class="ig-card">
+        <div class="hero">
+            <h1>FSH List — Profile Definitions</h1>
+            <p class="subtitle">An overview of every profile definition you have built in this
+                session. Click a <strong>Resource</strong> to open its full generated details.</p>
+        </div>
+
+        <div class="section-head">
+            <h2>Supported profiles and REST verbs</h2>
+            <span class="preview-actions">
+                <span id="fshListCount" class="badge"></span>
+                <button id="refreshFshListBtn" class="btn btn-ghost btn-sm">Refresh</button>
+            </span>
+        </div>
+
+        <p class="preview-hint">Expected Usage is indicated in the following columns:
+            <strong>R</strong> Read (GET), <strong>U</strong> Update (PUT),
+            <strong>C</strong> Create (POST).</p>
+
+        <div class="fsh-list-wrap">
+            <table class="fsh-list-table" id="fshListTable">
+                <thead>
+                    <tr>
+                        <th>Resource</th>
+                        <th>GET (R)</th>
+                        <th>PUT (U)</th>
+                        <th>POST (C)</th>
+                        <th>operations</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="fshListBody"></tbody>
+            </table>
+            <p class="fsh-list-empty" id="fshListEmpty" hidden></p>
+        </div>
+    </section>
+</main>
+
+<footer class="ig-footer">
+    <span>IG &copy; 2026+ Generated locally. Package CAREFORGE#0.0.1 based on FHIR 4.0.1.</span>
+</footer>
+
+<script src="fsh-list.js"></script>
+</body>
+</html>

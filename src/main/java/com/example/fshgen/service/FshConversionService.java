@@ -3,6 +3,7 @@ package com.example.fshgen.service;
 import com.example.fshgen.model.IgProject;
 import com.example.fshgen.model.ProfileMetadata;
 import com.example.fshgen.model.ProjectSession;
+import com.example.fshgen.model.CombinedSession;
 import com.example.fshgen.util.FshUtils;
 import org.hl7.fhir.r4.model.CanonicalType;
 import org.hl7.fhir.r4.model.ElementDefinition;
@@ -154,6 +155,72 @@ public class FshConversionService {
         String fsh = exampleFromJsonConverter.convert(json, session.getStructureDefinition());
         applyFileEdit(session, session.getExampleFshPath(), fsh);
         return fsh;
+    }
+
+    /**
+     * Builds a single combined Implementation Guide site from several StructureDefinition XML
+     * documents. Every profile becomes its own detail/example page and the Home / Artifacts /
+     * Table of Contents / Downloads pages list all of them.
+     *
+     * @return the rendered site files keyed by relative path (e.g. {@code index.html}).
+     */
+    public HtmlSiteGenerator.MultiSite buildCombinedSite(List<String> structureDefinitionXmls) {
+        List<HtmlSiteGenerator.ProfileBundle> bundles = new ArrayList<>();
+        for (String xml : structureDefinitionXmls) {
+            if (!StringUtils.hasText(xml)) {
+                continue;
+            }
+            StructureDefinition sd = parser.parse(xml);
+            ProfileMetadata meta = parser.toMetadata(sd);
+            String profileFsh = meta.isExtension()
+                    ? extensionGenerator.generateFromDefinition(sd)
+                    : profileGenerator.generate(sd).fsh();
+            String exampleFsh = exampleGenerator.generate(sd);
+
+            List<String> valueSetUrls = new ArrayList<>();
+            for (ElementDefinition e : sd.getDifferential().getElement()) {
+                if (e.hasBinding() && StringUtils.hasText(e.getBinding().getValueSet())) {
+                    valueSetUrls.add(e.getBinding().getValueSet());
+                }
+            }
+            bundles.add(new HtmlSiteGenerator.ProfileBundle(sd, meta, profileFsh, exampleFsh,
+                    valueSetUrls));
+        }
+        if (bundles.isEmpty()) {
+            throw new IllegalArgumentException("Provide at least one StructureDefinition.");
+        }
+        return htmlSiteGenerator.generateMulti(bundles);
+    }
+
+    /**
+     * Builds an <em>editable</em> combined guide: every StructureDefinition becomes a full
+     * {@link ProjectSession} whose FSH can be edited individually, and the members are held
+     * together so the combined site can be re-rendered after any edit.
+     */
+    public CombinedSession createCombinedSession(List<String> structureDefinitionXmls) {
+        List<ProjectSession> members = new ArrayList<>();
+        for (String xml : structureDefinitionXmls) {
+            if (!StringUtils.hasText(xml)) {
+                continue;
+            }
+            members.add(createSession(xml));
+        }
+        if (members.isEmpty()) {
+            throw new IllegalArgumentException("Provide at least one StructureDefinition.");
+        }
+        return new CombinedSession(members);
+    }
+
+    /** (Re)renders the combined site from every member's current (possibly edited) FSH. */
+    public HtmlSiteGenerator.MultiSite renderCombinedSite(CombinedSession combined) {
+        List<HtmlSiteGenerator.ProfileBundle> bundles = new ArrayList<>();
+        for (ProjectSession m : combined.getMembers()) {
+            String profileFsh = m.getProject().content(m.getProfileFshPath());
+            String exampleFsh = m.getProject().content(m.getExampleFshPath());
+            bundles.add(new HtmlSiteGenerator.ProfileBundle(m.getStructureDefinition(),
+                    m.getMetadata(), profileFsh, exampleFsh, m.getValueSetUrls()));
+        }
+        return htmlSiteGenerator.generateMulti(bundles);
     }
 
     /** Returns the rendered site files (relative paths, without the {@code site/} prefix). */

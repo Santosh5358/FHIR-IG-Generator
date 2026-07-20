@@ -18,7 +18,7 @@
     <description>Converts FHIR R4 StructureDefinition XML profiles into a complete FSH Implementation Guide project</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>17</java.version>
         <hapi.fhir.version>7.4.0</hapi.fhir.version>
     </properties>
 

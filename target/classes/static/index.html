@@ -3,41 +3,42 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>FHIR StructureDefinition → FSH IG Generator</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com"/>
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+    <title>CareForge | FHIR IG Platform</title>
     <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
-<header class="topbar">
-    <div class="topbar-inner">
-        <div class="brand">
-            <span class="logo">🔥</span>
-            <div>
-                <h1>FHIR&nbsp;&rarr;&nbsp;FSH IG Generator</h1>
-                <p>Turn a FHIR&nbsp;R4 <code>StructureDefinition</code> into a complete FSH Implementation Guide.</p>
+<nav class="ig-nav">
+    <div class="ig-nav-inner">
+        <div class="nav-brand" aria-label="CareForge brand">
+            <img src="logo.svg" alt=""/>
+            <div class="nav-brand-copy">
+                <strong>CareForge</strong>
+                <span>Platform</span>
             </div>
         </div>
-        <div class="brand-tags">
-            <span class="tag">FHIR R4</span>
-            <span class="tag">FSH</span>
-            <span class="tag">SUSHI</span>
-        </div>
+        <ul>
+            <li><a class="active" href="#">Workspace</a></li>
+            <li><a href="fsh-list.html">FSH_List</a></li>
+            <li><a href="#resultPanel">Project Files</a></li>
+        </ul>
     </div>
-</header>
+</nav>
 
-<main class="container">
-    <section class="panel">
-        <div class="panel-head">
-            <span class="step">1</span>
-            <h2>Provide a StructureDefinition</h2>
+<main class="ig-main">
+    <section class="ig-card">
+        <div class="hero">
+            <h1>CareForge Implementation Guide Workspace</h1>
+            <p class="subtitle">Build client-ready FHIR implementation guides, inspect generated artifacts, and refine FSH content before delivery.</p>
+        </div>
+
+        <div class="section-head">
+            <h2>Source StructureDefinition XML</h2>
         </div>
 
         <div class="input-modes">
             <label class="dropzone" id="dropzone">
                 <input type="file" id="fileInput" accept=".xml,application/xml,text/xml" hidden/>
-                <span class="dz-icon">⬆</span>
+                <span class="dz-icon">Upload</span>
                 <span class="dz-text">Drag &amp; drop your <strong>StructureDefinition.xml</strong><br/>or <span class="dz-link">click to browse</span></span>
                 <span class="dz-file" id="fileName"></span>
             </label>
@@ -49,52 +50,71 @@
         </div>
 
         <div class="actions">
-            <button id="downloadBtn" class="btn btn-primary">
-                <span class="btn-ic">⬇</span> Generate &amp; Download ZIP
-            </button>
-            <button id="viewSiteBtn" class="btn btn-accent">
-                <span class="btn-ic">🌐</span> View IG Site
-            </button>
-            <button id="previewBtn" class="btn btn-secondary">
-                <span class="btn-ic">👁</span> Preview
-            </button>
-            <button id="sampleBtn" class="btn btn-ghost">Load sample</button>
+            <div class="action-group action-group-primary">
+                <button id="previewBtn" class="btn btn-primary">
+                    Build
+                </button>
+                <button id="viewSiteBtn" class="btn btn-accent">
+                    Open Site
+                </button>
+                <button id="addProfileBtn" class="btn btn-secondary">
+                    Add to Guide
+                </button>
+            </div>
+            <div class="action-group">
+                <button id="downloadBtn" class="btn btn-secondary">
+                    Export ZIP
+                </button>
+                <button id="sampleBtn" class="btn btn-ghost">Load Demo Profile</button>
+            </div>
             <span id="status" class="status"></span>
+        </div>
+
+        <div class="guide-collection" id="guideCollection" hidden>
+            <div class="guide-collection-head">
+                <h3>Implementation Guide profiles <span id="guideCount" class="badge"></span></h3>
+                <div class="action-group">
+                    <button id="buildCombinedBtn" class="btn btn-primary btn-sm">Build Combined IG</button>
+                    <button id="clearGuideBtn" class="btn btn-ghost btn-sm">Clear</button>
+                </div>
+            </div>
+            <p class="guide-hint">Add several StructureDefinitions, then build one guide. The home
+                page lists every resource — click a resource to open its full details.</p>
+            <ul class="guide-list" id="guideList"></ul>
         </div>
     </section>
 
-    <section class="panel" id="resultPanel" hidden>
-        <div class="panel-head">
-            <span class="step">2</span>
-            <h2>Generated project</h2>
+    <section class="ig-card" id="resultPanel" hidden>
+        <div class="section-head">
+            <h2>Project Workspace</h2>
             <span id="fileCount" class="badge"></span>
         </div>
         <div class="preview">
             <ul class="file-list" id="fileList"></ul>
             <div class="file-view">
                 <div class="file-view-header">
-                    <span id="activeFilePath">Select a file</span>
+                    <span id="activeFilePath">Open a project file</span>
                     <span class="file-view-actions">
-                        <button id="importJsonBtn" class="btn btn-accent btn-sm" hidden>📥 Import example JSON</button>
-                        <button id="saveBtn" class="btn btn-primary btn-sm" hidden>💾 Save</button>
+                        <button id="importJsonBtn" class="btn btn-accent btn-sm" hidden>Import Example JSON</button>
+                        <button id="saveBtn" class="btn btn-primary btn-sm" hidden>Save</button>
                         <button id="copyBtn" class="btn btn-ghost btn-sm" hidden>Copy</button>
                     </span>
                 </div>
                 <div id="editBar" class="edit-bar" hidden>
-                    <span class="edit-bar-ic">✏️</span>
-                    <span>This file is editable — type your changes below, then click <strong>Save</strong>.</span>
+                    <span class="edit-bar-ic">Edit</span>
+                    <span>This source file is editable. Update the content below, then click <strong>Save</strong>.</span>
                 </div>
                 <div id="jsonImport" class="json-import" hidden>
                     <div class="json-import-head">
-                        <span class="edit-bar-ic">📥</span>
+                        <span class="edit-bar-ic">JSON</span>
                         <span>Paste a FHIR example <strong>resource as JSON</strong>, then click
-                            <strong>Convert</strong> to (re)generate this example's FSH from it.</span>
+                            <strong>Convert</strong> to refresh this example's FSH representation.</span>
                     </div>
                     <textarea id="jsonInput" spellcheck="false"
                               placeholder='{ "resourceType": "Condition", "clinicalStatus": { ... } }'
                               aria-label="Example resource JSON"></textarea>
                     <div class="json-import-actions">
-                        <button id="convertJsonBtn" class="btn btn-primary btn-sm">⇄ Convert JSON → FSH</button>
+                        <button id="convertJsonBtn" class="btn btn-primary btn-sm">Convert JSON to FSH</button>
                         <button id="cancelJsonBtn" class="btn btn-ghost btn-sm">Cancel</button>
                     </div>
                 </div>
@@ -104,10 +124,26 @@
             </div>
         </div>
     </section>
+
+    <section class="ig-card" id="previewSitePanel" hidden>
+        <div class="section-head">
+            <h2>Live IG Preview</h2>
+            <span class="preview-actions">
+                <button id="refreshPreviewBtn" class="btn btn-ghost btn-sm">Refresh</button>
+                <button id="openTabBtn" class="btn btn-accent btn-sm">Open in new tab</button>
+            </span>
+        </div>
+        <p class="preview-hint">This is the rendered Implementation Guide. Edit any FSH file and
+            click <strong>Save</strong> — the preview updates automatically.</p>
+        <div class="site-preview-frame">
+            <iframe id="sitePreview" title="Rendered Implementation Guide"
+                    referrerpolicy="no-referrer"></iframe>
+        </div>
+    </section>
 </main>
 
-<footer class="footer">
-    <span>Generated artifacts compile with <a href="https://fshschool.org/" target="_blank" rel="noopener">SUSHI</a> &amp; the HL7 FHIR IG Publisher.</span>
+<footer class="ig-footer">
+    <span>IG &copy; 2026+ Generated locally. Package CAREFORGE#0.0.1 based on FHIR 4.0.1.</span>
 </footer>
 
 <script src="app.js"></script>
