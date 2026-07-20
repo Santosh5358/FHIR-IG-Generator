@@ -4,10 +4,12 @@ C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\controller\ProjectController.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\controller\SiteViewController.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\FshGeneratorApplication.java
+C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\model\CombinedSession.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\model\GeneratedFile.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\model\IgProject.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\model\ProfileMetadata.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\model\ProjectSession.java
+C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\service\CombinedStore.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\service\ExampleInstanceGenerator.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\service\FshConversionService.java
 C:\Users\santosh\Downloads\my work\sameer2\fhir-fsh-generator\src\main\java\com\example\fshgen\service\FshExampleFromJsonConverter.java

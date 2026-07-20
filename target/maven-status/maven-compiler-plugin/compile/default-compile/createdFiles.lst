@@ -2,9 +2,11 @@ com\example\fshgen\util\FshUtils.class
 com\example\fshgen\service\HtmlSiteGenerator.class
 com\example\fshgen\service\FshProfileGenerator.class
 com\example\fshgen\FshGeneratorApplication.class
+com\example\fshgen\service\HtmlSiteGenerator$ProfileBundle.class
 com\example\fshgen\service\SiteStore.class
 com\example\fshgen\config\FhirConfig.class
 com\example\fshgen\model\ProjectSession.class
+com\example\fshgen\service\HtmlSiteGenerator$MultiSite.class
 com\example\fshgen\model\GeneratedFile.class
 com\example\fshgen\service\FshExampleFromJsonConverter.class
 com\example\fshgen\service\FshProfileGenerator$ProfileResult.class
@@ -13,6 +15,7 @@ com\example\fshgen\controller\ConversionController.class
 com\example\fshgen\service\SushiConfigGenerator.class
 com\example\fshgen\service\FshProfileParser.class
 com\example\fshgen\service\IgPublisherConfigGenerator.class
+com\example\fshgen\service\CombinedStore.class
 com\example\fshgen\service\HtmlSiteGenerator$TreeNode.class
 com\example\fshgen\service\IgProjectAssembler.class
 com\example\fshgen\service\ValueSetCodeSystemGenerator.class
@@ -23,8 +26,10 @@ com\example\fshgen\service\FshConversionService.class
 com\example\fshgen\service\FshExtensionGenerator.class
 com\example\fshgen\service\StructureDefinitionParser.class
 com\example\fshgen\service\ProjectStore.class
+com\example\fshgen\model\CombinedSession.class
 com\example\fshgen\service\SnapshotGenerator.class
 com\example\fshgen\controller\SiteViewController.class
 com\example\fshgen\model\ProfileMetadata.class
 com\example\fshgen\config\WebConfig.class
 com\example\fshgen\service\FshProfileGenerator$InvariantDef.class
+com\example\fshgen\controller\ProjectController$CombinedFileEdit.class

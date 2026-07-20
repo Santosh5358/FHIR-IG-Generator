@@ -21,11 +21,29 @@ const jsonInput = $('jsonInput');
 const convertJsonBtn = $('convertJsonBtn');
 const cancelJsonBtn = $('cancelJsonBtn');
 
+const previewSitePanel = $('previewSitePanel');
+const sitePreview = $('sitePreview');
+const refreshPreviewBtn = $('refreshPreviewBtn');
+const openTabBtn = $('openTabBtn');
+
+const addProfileBtn = $('addProfileBtn');
+const guideCollection = $('guideCollection');
+const guideCount = $('guideCount');
+const guideList = $('guideList');
+const buildCombinedBtn = $('buildCombinedBtn');
+const clearGuideBtn = $('clearGuideBtn');
+
 let uploadedFile = null;
 // Current editable project session (set after Preview / generation).
 let projectId = null;
+// Current editable combined guide id (set after Build Combined IG); mutually exclusive with projectId.
+let combinedId = null;
 let currentFiles = [];
 let activeFile = null;
+// Base URL of the site currently shown in the embedded preview (single or combined guide).
+let previewBase = null;
+// StructureDefinitions staged for a combined multi-profile guide: {name, xml}.
+let guideXmls = [];
 
 /** Files that can be edited in-place (all FSH source files in the project). */
 function isEditable(path) {
@@ -58,7 +76,7 @@ function handleFile(file) {
     fileNameEl.textContent = file.name;
     xmlInput.value = '';
     resetProject();
-    setStatus('Loaded ' + file.name, 'ok');
+    setStatus('Loaded ' + file.name + ' into the workspace.', 'ok');
     // Auto-generate and open the rendered IG site in a new tab.
     openSiteInNewTab();
 }
@@ -66,6 +84,7 @@ function handleFile(file) {
 /** Clears any active editable project session (called when the input XML changes). */
 function resetProject() {
     projectId = null;
+    combinedId = null;
     currentFiles = [];
     activeFile = null;
 }
@@ -90,6 +109,7 @@ async function ensureProject() {
     }
     const data = await res.json();
     projectId = data.id;
+    combinedId = null;
     currentFiles = data.files;
     return projectId;
 }
@@ -102,11 +122,11 @@ async function ensureProject() {
 async function openSiteInNewTab() {
     const xml = await getXml();
     if (!xml) {
-        setStatus('Provide a StructureDefinition first.', 'err');
+        setStatus('Add a StructureDefinition XML file first.', 'err');
         return;
     }
     const tab = window.open('', '_blank');
-    setStatus('Rendering IG site...');
+    setStatus('Opening the CareForge IG experience...');
     try {
         const id = await ensureProject();
         const url = '/view/' + id + '/index.html';
@@ -115,11 +135,51 @@ async function openSiteInNewTab() {
         } else {
             window.open(url, '_blank');
         }
-        setStatus('Opened IG site in a new tab.', 'ok');
+        setStatus('Opened the IG experience in a new tab.', 'ok');
     } catch (e) {
         if (tab) tab.close();
         setStatus('Error: ' + e.message, 'err');
     }
+}
+
+/** Shows the embedded live preview and loads the current session's rendered site. */
+function showSitePreview(base) {
+    if (base) previewBase = base;
+    if (!previewBase) return;
+    previewSitePanel.hidden = false;
+    refreshSitePreview();
+}
+
+/** Reloads the embedded preview iframe with a cache-busting timestamp. */
+function refreshSitePreview() {
+    if (!previewBase || previewSitePanel.hidden) return;
+    sitePreview.src = previewBase + '/index.html?ts=' + Date.now();
+}
+
+// ---- combined multi-profile guide -------------------------------------------
+
+/** Best-effort display name for a StructureDefinition XML (name, else id). */
+function profileNameFromXml(xml) {
+    const m = xml.match(/<name\s+value="([^"]+)"/i) || xml.match(/<id\s+value="([^"]+)"/i);
+    return m ? m[1] : ('Profile ' + (guideXmls.length + 1));
+}
+
+/** Renders the staged-profiles collection panel. */
+function renderGuideList() {
+    guideCollection.hidden = guideXmls.length === 0;
+    guideCount.textContent = guideXmls.length + (guideXmls.length === 1 ? ' profile' : ' profiles');
+    guideList.innerHTML = '';
+    guideXmls.forEach((p, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<span class="guide-ic">🔥</span><span class="guide-name"></span>' +
+            '<button class="btn btn-ghost btn-sm guide-remove" title="Remove">Remove</button>';
+        li.querySelector('.guide-name').textContent = p.name;
+        li.querySelector('.guide-remove').addEventListener('click', () => {
+            guideXmls.splice(i, 1);
+            renderGuideList();
+        });
+        guideList.appendChild(li);
+    });
 }
 
 fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
@@ -152,14 +212,81 @@ $('viewSiteBtn').addEventListener('click', () => openSiteInNewTab());
 $('previewBtn').addEventListener('click', async () => {
     const xml = await getXml();
     if (!xml) {
-        setStatus('Provide a StructureDefinition first.', 'err');
+        setStatus('Add a StructureDefinition XML file first.', 'err');
         return;
     }
-    setStatus('Generating preview...');
+    setStatus('Building the CareForge workspace...');
     try {
         await ensureProject();
         renderFiles(currentFiles);
-        setStatus('Generated ' + currentFiles.length + ' files. FSH files are editable.', 'ok');
+        showSitePreview('/view/' + projectId);
+        setStatus('Workspace ready with ' + currentFiles.length + ' files. FSH sources are editable.', 'ok');
+    } catch (e) {
+        setStatus('Error: ' + e.message, 'err');
+    }
+});
+
+refreshPreviewBtn.addEventListener('click', () => refreshSitePreview());
+openTabBtn.addEventListener('click', () => {
+    if (previewBase) {
+        window.open(previewBase + '/index.html', '_blank');
+    } else {
+        openSiteInNewTab();
+    }
+});
+
+// ---- multi-profile guide actions --------------------------------------------
+
+addProfileBtn.addEventListener('click', async () => {
+    const xml = await getXml();
+    if (!xml) {
+        setStatus('Upload or paste a StructureDefinition, then click Add to Guide.', 'err');
+        return;
+    }
+    guideXmls.push({ name: profileNameFromXml(xml), xml });
+    renderGuideList();
+    // Clear the inputs so the next profile can be added.
+    xmlInput.value = '';
+    uploadedFile = null;
+    fileNameEl.textContent = '';
+    fileInput.value = '';
+    resetProject();
+    setStatus(guideXmls.length + ' profile(s) staged. Add more or click Build Combined IG.', 'ok');
+});
+
+clearGuideBtn.addEventListener('click', () => {
+    guideXmls = [];
+    renderGuideList();
+    setStatus('Cleared staged profiles.', 'ok');
+});
+
+buildCombinedBtn.addEventListener('click', async () => {
+    if (guideXmls.length === 0) {
+        setStatus('Add at least one profile to the guide first.', 'err');
+        return;
+    }
+    setStatus('Building the combined Implementation Guide...');
+    try {
+        const res = await fetch('/api/project/combined', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(guideXmls.map(p => p.xml))
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || ('HTTP ' + res.status));
+        }
+        const data = await res.json();
+        // Combined guides are now editable: load their per-profile FSH files into the workspace.
+        combinedId = data.id;
+        projectId = null;
+        currentFiles = data.files || [];
+        renderFiles(currentFiles);
+        showSitePreview('/view/' + data.id);
+        previewSitePanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setStatus('Combined IG built with ' + data.count + ' profile(s): '
+            + (data.profiles || []).join(', ') + '. Edit any profile\u2019s FSH below and click Save.',
+            'ok');
     } catch (e) {
         setStatus('Error: ' + e.message, 'err');
     }
@@ -252,7 +379,8 @@ function selectFile(f) {
     editBar.hidden = !editable;
 
     // The example FSH can also be (re)generated from a pasted FHIR JSON resource.
-    const example = isExampleFile(f.path);
+    // JSON import targets the single-profile session only; hide it for combined guides.
+    const example = isExampleFile(f.path) && !combinedId;
     importJsonBtn.hidden = !example;
     if (!example) jsonImport.hidden = true;
 
@@ -278,13 +406,17 @@ fileEditor.addEventListener('input', () => {
 
 saveBtn.addEventListener('click', async () => {
     if (!activeFile) return;
+    if (combinedId) {
+        await saveCombinedFile();
+        return;
+    }
     if (!projectId) {
-        setStatus('Run Preview first to create an editable project.', 'err');
+        setStatus('Build the workspace first to enable editing.', 'err');
         return;
     }
     const path = activeFile.path;
     const content = fileEditor.value;
-    setStatus('Saving ' + path + '...');
+    setStatus('Saving ' + path + ' to the workspace...');
     saveBtn.disabled = true;
     try {
         const res = await fetch('/api/project/' + projectId + '/file', {
@@ -303,14 +435,49 @@ saveBtn.addEventListener('click', async () => {
         activeFile = updated;
         const li = (fileList._liByPath || new Map()).get(path);
         if (li) li.classList.add('edited');
+        if (data.siteUpdated) refreshSitePreview();
         setStatus(data.siteUpdated
-            ? 'Saved. IG site and download updated.'
-            : 'Saved. Download updated.', 'ok');
+            ? 'Saved. The IG experience and export package were updated.'
+            : 'Saved. The export package was updated.', 'ok');
     } catch (e) {
         setStatus('Error: ' + e.message, 'err');
         saveBtn.disabled = false;
     }
 });
+
+/** Saves an edit to one profile's FSH inside a combined guide, then refreshes the shared preview. */
+async function saveCombinedFile() {
+    const path = activeFile.path;
+    const content = fileEditor.value;
+    setStatus('Saving ' + path + ' to the combined guide...');
+    saveBtn.disabled = true;
+    try {
+        const res = await fetch('/api/project/combined/' + combinedId + '/file', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                profileIndex: activeFile.profileIndex,
+                path: activeFile.realPath,
+                content
+            })
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || ('HTTP ' + res.status));
+        }
+        const data = await res.json();
+        currentFiles = data.files || [];
+        const updated = currentFiles.find(x => x.path === path) || activeFile;
+        activeFile = updated;
+        const li = (fileList._liByPath || new Map()).get(path);
+        if (li) li.classList.add('edited');
+        if (data.siteUpdated) refreshSitePreview();
+        setStatus('Saved. The combined IG experience was updated.', 'ok');
+    } catch (e) {
+        setStatus('Error: ' + e.message, 'err');
+        saveBtn.disabled = false;
+    }
+}
 
 // ---- import example from JSON ----------------------------------------------
 
@@ -325,15 +492,15 @@ cancelJsonBtn.addEventListener('click', () => {
 
 convertJsonBtn.addEventListener('click', async () => {
     if (!projectId) {
-        setStatus('Run Preview first to create an editable project.', 'err');
+        setStatus('Build the workspace first to enable editing.', 'err');
         return;
     }
     const json = jsonInput.value.trim();
     if (!json) {
-        setStatus('Paste a FHIR example resource (JSON) first.', 'err');
+        setStatus('Paste a FHIR example resource in JSON first.', 'err');
         return;
     }
-    setStatus('Converting JSON to example FSH...');
+    setStatus('Refreshing the example FSH from JSON...');
     convertJsonBtn.disabled = true;
     try {
         const res = await fetch('/api/project/' + projectId + '/example-json', {
@@ -355,7 +522,8 @@ convertJsonBtn.addEventListener('click', async () => {
             if (li) li.classList.add('edited');
         }
         jsonImport.hidden = true;
-        setStatus('Example FSH generated from JSON. IG site and download updated.', 'ok');
+        refreshSitePreview();
+        setStatus('Example FSH refreshed from JSON. The IG experience and export package were updated.', 'ok');
     } catch (e) {
         setStatus('Error: ' + e.message, 'err');
     } finally {
@@ -375,10 +543,10 @@ copyBtn.addEventListener('click', () => {
 $('downloadBtn').addEventListener('click', async () => {
     const xml = await getXml();
     if (!xml) {
-        setStatus('Provide a StructureDefinition first.', 'err');
+        setStatus('Add a StructureDefinition XML file first.', 'err');
         return;
     }
-    setStatus('Generating ZIP...');
+    setStatus('Preparing the CareForge export package...');
     try {
         // Use the editable project session so any saved FSH edits are included in the ZIP.
         const id = await ensureProject();
@@ -391,12 +559,12 @@ $('downloadBtn').addEventListener('click', async () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'fsh-ig-project.zip';
+        a.download = 'careforge-ig-workspace.zip';
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        setStatus('Downloaded fsh-ig-project.zip', 'ok');
+        setStatus('Downloaded careforge-ig-workspace.zip', 'ok');
     } catch (e) {
         setStatus('Error: ' + e.message, 'err');
     }
@@ -405,7 +573,7 @@ $('downloadBtn').addEventListener('click', async () => {
 // ---- sample -----------------------------------------------------------------
 
 $('sampleBtn').addEventListener('click', async () => {
-    setStatus('Loading sample...');
+    setStatus('Loading the CareForge demo profile...');
     try {
         const res = await fetch('/api/convert/sample');
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -414,8 +582,37 @@ $('sampleBtn').addEventListener('click', async () => {
         fileNameEl.textContent = '';
         fileInput.value = '';
         resetProject();
-        setStatus('Sample loaded. Click Preview or Download.', 'ok');
+        setStatus('Demo profile loaded. Build the workspace or export the package when ready.', 'ok');
     } catch (e) {
         setStatus('Error: ' + e.message, 'err');
     }
 });
+
+// ---- open an existing project from the FSH List -----------------------------
+
+/**
+ * When the page is opened as index.html?project=<id> (from the FSH List "Edit FSH" button),
+ * load that project's files straight into the Project Workspace so it can be edited in place.
+ */
+async function loadProjectFromQuery() {
+    const id = new URLSearchParams(location.search).get('project');
+    if (!id) return;
+    setStatus('Loading project into the workspace\u2026');
+    try {
+        const res = await fetch('/api/project/' + encodeURIComponent(id));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        projectId = id;
+        combinedId = null;
+        currentFiles = data.files || [];
+        renderFiles(currentFiles);
+        showSitePreview('/view/' + id);
+        setStatus('Project loaded into the workspace. Edit any FSH file and click '
+            + 'Save \u2014 the rendered view updates automatically.', 'ok');
+    } catch (e) {
+        setStatus('Could not load this project: ' + e.message
+            + '. The session may have expired \u2014 rebuild it from its StructureDefinition.', 'err');
+    }
+}
+
+loadProjectFromQuery();
